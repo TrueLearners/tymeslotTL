@@ -238,7 +238,8 @@ defmodule Tymeslot.Profiles.Avatars do
          :ok <- File.mkdir_p(profile_dir),
          filename = Uploads.stored_name(extension),
          :ok <-
-           ImageMetadata.strip(uploaded_entry.path, Path.join(profile_dir, filename), extension) do
+           ImageMetadata.strip(uploaded_entry.path, Path.join(profile_dir, filename), extension),
+         :ok <- Tymeslot.Media.R2.persist(Path.join(profile_dir, filename)) do
       {:ok, filename}
     end
   end
@@ -263,7 +264,7 @@ defmodule Tymeslot.Profiles.Avatars do
   end
 
   defp remove_directory(path) do
-    case File.rm_rf(path) do
+    case Tymeslot.Media.R2.remove_directory(path) do
       {:ok, _removed} -> :ok
       {:error, reason, failed_path} -> {:error, reason, failed_path}
     end

@@ -130,8 +130,14 @@ defmodule Tymeslot.Workers.VideoTranscoder do
                max_height: variant.max_height,
                format: variant.format
              ) do
-          :ok -> {:cont, :ok}
-          {:error, reason} -> {:halt, {:error, reason}}
+          :ok ->
+            case Tymeslot.Media.R2.persist(output_path) do
+              :ok -> {:cont, :ok}
+              error -> {:halt, error}
+            end
+
+          {:error, reason} ->
+            {:halt, {:error, reason}}
         end
       end)
 
@@ -208,7 +214,7 @@ defmodule Tymeslot.Workers.VideoTranscoder do
 
   defp cleanup_variants(base_path) do
     Enum.each(Transcoder.variant_definitions(), fn %{suffix: suffix} ->
-      File.rm(base_path <> suffix)
+      Uploads.delete_safely(base_path <> suffix, %{operation: :delete_video_variant})
     end)
   end
 

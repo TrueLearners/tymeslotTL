@@ -1,3 +1,5 @@
+**TrueLearners self-hosting** · [Render deployment and integration setup](docs/TrueLearners.md)
+
 <p align="center">
   <a href="https://tymeslot.app?utm_source=github&utm_medium=readme&utm_campaign=core">
     <picture>

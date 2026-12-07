@@ -13,7 +13,10 @@ defmodule Tymeslot.Integrations.Shared.MicrosoftConfig do
 
   alias Tymeslot.Integrations.Shared.OAuthConfig
 
-  @base_url "https://login.microsoftonline.com/common/oauth2/v2.0"
+  defp base_url do
+    tenant = System.get_env("MICROSOFT_TENANT_ID", "common")
+    "https://login.microsoftonline.com/#{tenant}/oauth2/v2.0"
+  end
 
   # Outlook calendar and Teams both work through calendar events, so they
   # request the same scope; `email` puts the account's address in the id token.
@@ -39,11 +42,11 @@ defmodule Tymeslot.Integrations.Shared.MicrosoftConfig do
 
   @doc "The authorisation endpoint the browser is sent to."
   @spec authorize_url() :: String.t()
-  def authorize_url, do: "#{@base_url}/authorize"
+  def authorize_url, do: "#{base_url()}/authorize"
 
   @impl OAuthConfig
   @doc "The token endpoint for code exchange and refresh."
-  def token_url, do: "#{@base_url}/token"
+  def token_url, do: "#{base_url()}/token"
 
   @doc "The scope Outlook calendar and Teams request."
   @spec scope() :: String.t()

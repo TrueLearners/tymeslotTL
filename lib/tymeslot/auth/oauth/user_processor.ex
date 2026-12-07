@@ -31,7 +31,7 @@ defmodule Tymeslot.Auth.OAuth.UserProcessor do
   @doc """
   Fetches the userinfo with `token` and normalises it.
   """
-  @spec fetch_identity(provider(), String.t()) :: {:ok, identity()} | {:error, term()}
+  @spec fetch_identity(provider(), Client.token()) :: {:ok, identity()} | {:error, term()}
   def fetch_identity(provider, token) do
     with {:ok, user_info} <- Client.fetch_userinfo(provider, token),
          {:ok, provider_uid} <- provider_uid(provider, user_info) do

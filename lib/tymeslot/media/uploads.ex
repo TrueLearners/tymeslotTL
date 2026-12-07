@@ -98,7 +98,9 @@ defmodule Tymeslot.Media.Uploads do
     with {:ok, dir} <- resolve(dest_dir),
          :ok <- ensure_directory(dir),
          name = sanitize_filename(filename),
-         :ok <- move(source, Path.join(dir, name), context) do
+         destination = Path.join(dir, name),
+         :ok <- move(source, destination, context),
+         :ok <- Tymeslot.Media.R2.persist(destination) do
       {:ok, name}
     end
   end
@@ -114,6 +116,7 @@ defmodule Tymeslot.Media.Uploads do
   @spec delete_safely(Path.t(), map()) :: :ok | {:error, term()}
   def delete_safely(path, context) do
     with {:ok, absolute} <- resolve(path),
+         :ok <- Tymeslot.Media.R2.delete(absolute),
          :ok <- File.rm(absolute) do
       Logger.info("Upload deleted", file_path: absolute, context: context)
       :ok

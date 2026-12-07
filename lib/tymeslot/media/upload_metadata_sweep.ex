@@ -47,7 +47,7 @@ defmodule Tymeslot.Media.UploadMetadataSweep do
     upload_dir
     |> media_files()
     |> Enum.reduce(%{stripped: 0, unchanged: 0, failed: []}, fn path, report ->
-      case strip(path) do
+      case strip_and_persist(path) do
         {:ok, outcome} -> Map.update!(report, outcome, &(&1 + 1))
         {:error, reason} -> Map.update!(report, :failed, &[{path, reason} | &1])
       end
@@ -90,6 +90,16 @@ defmodule Tymeslot.Media.UploadMetadataSweep do
       extension in @image_extensions -> :image
       extension in @video_extensions -> :video
       true -> nil
+    end
+  end
+
+  defp strip_and_persist(path) do
+    case strip(path) do
+      {:ok, :stripped} ->
+        with :ok <- Tymeslot.Media.R2.persist(path), do: {:ok, :stripped}
+
+      result ->
+        result
     end
   end
 

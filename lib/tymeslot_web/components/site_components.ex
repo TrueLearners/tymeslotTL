@@ -397,7 +397,7 @@ defmodule TymeslotWeb.Components.SiteComponents do
               )}
             </p>
             <a
-              href="https://github.com/tymeslot/tymeslot"
+              href="https://github.com/TrueLearners/tymeslotTL/tree/truelearners-render"
               target="_blank"
               rel="noopener noreferrer"
               data-analytics-event="github_cta_clicked"

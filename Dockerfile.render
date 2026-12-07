@@ -1,0 +1,87 @@
+# syntax=docker/dockerfile:1
+# TrueLearners Render build (build context: the repository root).
+# Alternative to the default Railpack build; use when you need more control
+# over the build process.
+
+# --- Builder ---
+# Pinned to trixie to match the runtime stage below: the release bundles its
+# own ERTS, so the crypto NIF is linked here and must find the same OpenSSL
+# series there. A bookworm builder links OpenSSL 3.0 against a runtime on 3.5.
+FROM hexpm/elixir:1.20.5-erlang-28.5.0.9-debian-trixie-20261123-slim AS builder
+
+ARG MIX_ENV=prod
+ENV MIX_ENV=${MIX_ENV} \
+    NODE_ENV=production \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    git \
+    curl \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+RUN mix local.hex --force && mix local.rebar --force
+
+# Dependency layer (cached unless mix.exs/mix.lock change)
+COPY mix.exs mix.lock ./
+COPY config ./config
+# priv/tz/ must precede deps.compile: `tz` loads the vendored IANA release from
+# :data_dir at dep-compile time, and raises if the directory is absent.
+COPY priv/tz ./priv/tz
+RUN mix deps.get --only $MIX_ENV
+RUN mix deps.compile
+
+# Wipe any locally-built assets first so the image build is hermetic —
+# assets are always produced by mix assets.deploy below.
+COPY . .
+RUN rm -rf priv/static/assets/
+RUN mix compile
+RUN mix assets.setup
+RUN mix assets.deploy
+
+# mix release embeds config/runtime.exs in the release itself, so no extra
+# copy is needed.
+RUN mix release tymeslot
+
+# --- Runtime ---
+# The same dated Debian snapshot as the builder, so the bundled ERTS finds
+# exactly the libraries it was linked against. Move both dates together.
+FROM debian:trixie-20261123-slim AS runtime
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libssl3 \
+    libncurses6 \
+    ca-certificates \
+    locales \
+    tzdata \
+    rclone \
+    ffmpeg \
+    && apt-get clean && rm -rf /var/lib/apt/lists/*
+
+RUN sed -i '/en_US.UTF-8/s/^# //g' /etc/locale.gen && locale-gen
+
+ENV LANG=en_US.UTF-8 \
+    LANGUAGE=en_US:en \
+    LC_ALL=en_US.UTF-8 \
+    MIX_ENV=prod \
+    PHX_SERVER=true \
+    PORT=8080
+
+WORKDIR /app
+
+RUN useradd --create-home --shell /bin/bash appuser && \
+    chown -R appuser:appuser /app
+
+COPY --from=builder --chown=appuser:appuser /app/_build/prod/rel/tymeslot ./
+
+COPY --chmod=755 scripts/start-render.sh /app/bin/start-render
+RUN mkdir -p /app/data/uploads && chown -R appuser:appuser /app/data
+
+USER appuser
+
+EXPOSE 8080
+
+CMD ["/app/bin/start-render"]
