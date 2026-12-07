@@ -130,7 +130,7 @@ defmodule Tymeslot.Mailer.SMTPConfig do
     smtp_port = validate_port!(opts[:port] || 587)
     credentials = validate_credentials!(opts[:username], opts[:password])
 
-    {use_ssl, tls_mode} = determine_tls_mode(smtp_port, validate_ssl!(opts[:ssl]))
+    {use_ssl, tls_mode} = determine_tls_mode(smtp_port, validate_ssl!(opts[:ssl]), smtp_host)
     tls_options = build_tls_options(smtp_host, opts)
 
     config =
@@ -264,11 +264,12 @@ defmodule Tymeslot.Mailer.SMTPConfig do
   # Determines SSL/TLS mode from an explicit `:ssl` choice, else the port.
   # Implicit TLS turned off on 465 still demands STARTTLS rather than
   # dropping to opportunistic TLS.
-  defp determine_tls_mode(_port, true), do: {true, :never}
-  defp determine_tls_mode(465, false), do: {false, :always}
-  defp determine_tls_mode(465, nil), do: {true, :never}
-  defp determine_tls_mode(587, _ssl), do: {false, :always}
-  defp determine_tls_mode(_port, _ssl), do: {false, :if_available}
+  defp determine_tls_mode(_port, true, _host), do: {true, :never}
+  defp determine_tls_mode(465, false, _host), do: {false, :always}
+  defp determine_tls_mode(465, nil, _host), do: {true, :never}
+  defp determine_tls_mode(2525, _ssl, "smtp-relay.brevo.com"), do: {false, :always}
+  defp determine_tls_mode(587, _ssl, _host), do: {false, :always}
+  defp determine_tls_mode(_port, _ssl, _host), do: {false, :if_available}
 
   # gen_smtp reads `:tls_options` only in its STARTTLS upgrade path. On the
   # implicit-TLS path (`ssl: true`) it builds the socket options from

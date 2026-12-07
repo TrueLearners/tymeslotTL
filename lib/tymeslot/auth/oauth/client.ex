@@ -17,6 +17,7 @@ defmodule Tymeslot.Auth.OAuth.Client do
   @user_agent "Tymeslot-Scheduler"
 
   @type provider :: Providers.provider()
+  @type token :: String.t() | {String.t(), String.t()}
   @type error :: {:provider_rejected, term()} | {:transport, term()} | {:invalid_response, term()}
 
   @doc """
@@ -39,6 +40,11 @@ defmodule Tymeslot.Auth.OAuth.Client do
         code_challenge_method: "S256"
       })
 
+    query =
+      if provider == :oauth and System.get_env("OKTA_ISSUER"),
+        do: Map.put(query, :nonce, Tymeslot.Auth.OAuth.Okta.nonce(challenge)),
+        else: query
+
     config.authorize_url <> "?" <> URI.encode_query(query)
   end
 
@@ -50,7 +56,7 @@ defmodule Tymeslot.Auth.OAuth.Client do
   body, which every provider here accepts.
   """
   @spec exchange_code(provider(), String.t(), String.t(), String.t()) ::
-          {:ok, String.t()} | {:error, error()}
+          {:ok, token()} | {:error, error()}
   def exchange_code(provider, code, code_verifier, redirect_uri) do
     config = Providers.config(provider)
 
@@ -69,8 +75,10 @@ defmodule Tymeslot.Auth.OAuth.Client do
     ]
 
     case request(:post, config.token_url, body, headers) do
-      {:ok, %{"access_token" => token}} when is_binary(token) and token != "" ->
-        {:ok, token}
+      {:ok, %{"access_token" => token} = response} when is_binary(token) and token != "" ->
+        if provider == :oauth and System.get_env("OKTA_ISSUER"),
+          do: Tymeslot.Auth.OAuth.Okta.validate(response, code_verifier, config.client_id),
+          else: {:ok, token}
 
       # GitHub answers a bad or reused code with 200 and an `error` field.
       {:ok, %{} = response} ->
@@ -87,7 +95,14 @@ defmodule Tymeslot.Auth.OAuth.Client do
   @doc """
   The signed-in user's profile from the provider's userinfo endpoint.
   """
-  @spec fetch_userinfo(provider(), String.t()) :: {:ok, map()} | {:error, error()}
+  @spec fetch_userinfo(provider(), token()) :: {:ok, map()} | {:error, error()}
+  def fetch_userinfo(:oauth, {token, subject}) do
+    case fetch_userinfo(:oauth, token) do
+      {:ok, %{"sub" => ^subject} = info} -> {:ok, info}
+      _mismatch -> {:error, {:invalid_response, :invalid_subject}}
+    end
+  end
+
   def fetch_userinfo(provider, token) do
     case get(provider, Providers.config(provider).userinfo_url, token) do
       {:ok, %{} = user_info} -> {:ok, user_info}

@@ -686,7 +686,7 @@ oauth_provider_name =
     do: System.get_env("CLOUDRON_OIDC_PROVIDER_NAME")
 
 config :tymeslot, :oauth_provider,
-  name: oauth_provider_name,
+  name: if(System.get_env("OKTA_ISSUER"), do: "Okta", else: oauth_provider_name),
   client_id: oauth_client_id,
   client_secret: oauth_client_secret,
   site: oauth_provider_url,

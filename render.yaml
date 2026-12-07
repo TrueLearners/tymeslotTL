@@ -1,0 +1,59 @@
+services:
+  - type: web
+    name: truelearners-scheduling
+    runtime: docker
+    plan: free
+    branch: truelearners-render
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /healthcheck
+    envVars:
+      - key: PHX_HOST
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY_BASE
+        sync: false
+      - key: DATA_ENCRYPTION_KEY
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: OKTA_ISSUER
+        sync: false
+      - key: OAUTH_CLIENT_ID
+        sync: false
+      - key: OAUTH_CLIENT_SECRET
+        sync: false
+      - key: MICROSOFT_TENANT_ID
+        sync: false
+      - key: OUTLOOK_CLIENT_ID
+        sync: false
+      - key: OUTLOOK_CLIENT_SECRET
+        sync: false
+      - key: OUTLOOK_STATE_SECRET
+        sync: false
+      - key: EMAIL_FROM_ADDRESS
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: "TrueLearners"
+      - key: SMTP_HOST
+        value: "smtp-relay.brevo.com"
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_SSL
+        value: "false"
+      - key: DATABASE_POOL_SIZE
+        value: "5"
+      - key: LISTEN_IP
+        value: "0.0.0.0"
+      - key: URL_SCHEME
+        value: "https"

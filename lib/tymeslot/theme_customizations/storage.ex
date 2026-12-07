@@ -20,7 +20,9 @@ defmodule Tymeslot.ThemeCustomizations.Storage do
   """
   @spec delete_profile_directory(pos_integer()) :: :ok | {:error, File.posix(), Path.t()}
   def delete_profile_directory(profile_id) when is_integer(profile_id) do
-    case File.rm_rf(Path.join([Uploads.root(), "themes", Integer.to_string(profile_id)])) do
+    case Tymeslot.Media.R2.remove_directory(
+           Path.join([Uploads.root(), "themes", Integer.to_string(profile_id)])
+         ) do
       {:ok, _removed} -> :ok
       {:error, reason, failed_path} -> {:error, reason, failed_path}
     end

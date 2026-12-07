@@ -91,6 +91,12 @@ defmodule Tymeslot.Mailer.SMTPConfigTest do
       assert config[:port] == 2525
     end
 
+    test "requires STARTTLS on Brevo's alternate SMTP port" do
+      config = SMTPConfig.build(host: "smtp-relay.brevo.com", port: 2525)
+      assert config[:tls] == :always
+      assert config[:ssl] == false
+    end
+
     test "uses default port 587 when not specified" do
       config =
         SMTPConfig.build(
